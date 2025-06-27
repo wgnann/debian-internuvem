@@ -4,19 +4,19 @@ import argparse
 import logging
 import pathlib
 
-from typing import (
-    Any,
-    cast,
-)
+from contextlib import ExitStack
 
 from debian_cloud_images.api.cdo.upload import Upload
 from debian_cloud_images.api.wellknown import label_ucdo_type
-from debian_cloud_images.images.azure_computedisk import (
-    ImagesAzureComputedisk,
-    ImagesAzureComputediskArch,
+from debian_cloud_images.backend.azure import (
+    AzureVmArch,
+    AzureVmGeneration,
 )
-from debian_cloud_images.images.azure_computeimage.s1_image import ImagesAzureComputeimageImage
-from debian_cloud_images.utils.libcloud.common.azure import AzureGenericOAuth2Connection
+from debian_cloud_images.backend.azure.client import AzureClient
+from debian_cloud_images.backend.azure.subscription import AzureSubscription
+from debian_cloud_images.backend.azure.resourcegroup import AzureResourcegroup
+from debian_cloud_images.backend.azure.computedisk import AzureComputedisk
+from debian_cloud_images.backend.azure.computeimage import AzureComputeimage
 
 from .base import cli
 from .upload_base import UploadBaseCommand
@@ -47,6 +47,9 @@ config options:
             metavar='MANIFEST',
             nargs='*',
             type=pathlib.Path
+        ),
+        cli.prepare_argument(
+            '--location',
         ),
         cli.prepare_argument(
             '--generation',
@@ -81,19 +84,22 @@ config options:
     ],
 )
 class UploadAzureCommand(UploadBaseCommand):
-    generation: int
+    location: str | None
+    generation: AzureVmGeneration
     wait: bool
 
     def __init__(
             self,
             *,
+            location: str | None,
             generation: int,
             wait: bool,
             **kw,
     ) -> None:
         super().__init__(**kw)
 
-        self.generation = generation
+        self.location = location
+        self.generation = AzureVmGeneration[f'v{generation}']
         self.wait = wait
 
         self._client_id = str(self.config_get('azure.auth.client', default=None))
@@ -102,55 +108,59 @@ class UploadAzureCommand(UploadBaseCommand):
         self._tenant = str(self.config_get('azure.image.tenant'))
         self._subscription = str(self.config_get('azure.image.subscription'))
         self._group = self.config_get('azure.image.group')
-        self._location = self.config_get('azure.image.location')
 
         if len(self.images) > 1:
             raise RuntimeError('Can only handle one image at a time')
 
     def __call__(self) -> None:
-        computedisk: ImagesAzureComputedisk | None = None
-        computeimage: ImagesAzureComputeimageImage | None = None
+        client: AzureClient
+        if self._client_id and self._client_secret:
+            client = AzureClient.auth_service_account(self._tenant, self._client_id, self._client_secret)
+        else:
+            client = AzureClient()
 
-        conn = AzureGenericOAuth2Connection(
-            client_id=self._client_id,
-            client_secret=self._client_secret,
-            tenant_id=self._tenant,
-            subscription_id=self._subscription,
-            host='management.azure.com',
-            login_resource='https://management.core.windows.net/',
+        with client as client:
+            self._run(client)
+
+    def _run(self, client: AzureClient) -> None:
+        subscription = AzureSubscription(
+            client,
+            self._subscription,
+        )
+
+        group = AzureResourcegroup(
+            subscription,
+            self._group,
         )
 
         for image in self.images.values():
-            try:
-                image_arch = ImagesAzureComputediskArch[image.build_info['arch']]
+            with ExitStack() as cleanup, ExitStack() as cleanup_fail:
+                image_arch = AzureVmArch[image.build_info['arch']]
                 image_public_info = self.image_public_info.apply(image.build_info)
-                image_name = image_public_info.vendor_name_extra(f'g{self.generation}')
+                image_name = image_public_info.vendor_name_extra(self.generation.name)
 
-                if image_arch is not ImagesAzureComputediskArch.amd64:
+                if image_arch is not AzureVmArch.amd64:
                     raise RuntimeError('Image architecture must be amd64')
-
-                computedisk = ImagesAzureComputedisk(
-                    self._group,
-                    image_name,
-                    conn,
-                )
-
-                computeimage = ImagesAzureComputeimageImage(
-                    self._group,
-                    image_name,
-                    conn,
-                )
 
                 with image.open_image('vhd') as f:
                     f.seek(0, 2)
                     size = f.tell()
                     f.seek(0, 0)
-                    computedisk.create(
+
+                    computedisk = AzureComputedisk.create(
+                        group,
+                        image_name,
                         arch=image_arch,
                         generation=self.generation,
-                        location=self._location,
                         size=size,
                     )
+
+                    @cleanup.callback
+                    def cleanup_computedisk(*exc_details) -> None:
+                        try:
+                            computedisk.delete()
+                        except BaseException:
+                            logger.exception('Failed to cleanup Azure disk')
 
                     logger.info(f'Uploading Azure disk: {image_name}')
 
@@ -158,25 +168,27 @@ class UploadAzureCommand(UploadBaseCommand):
 
                     logger.info(f'Creating Azure image: {image_name}')
 
-                    computeimage.create(self._location, {
-                        'hyperVGeneration': f'V{self.generation}',
-                        'storageProfile': {
-                            'osDisk': {
-                                'osType': 'Linux',
-                                'managedDisk': {
-                                    'id': f'subscriptions/{self._subscription}/resourceGroups/{self._group}/providers/Microsoft.Compute/disks/{image_name}',
-                                },
-                                'osState': 'Generalized',
-                            },
-                        },
-                    }, wait=self.wait)
+                    computeimage = AzureComputeimage.create(
+                        group,
+                        image_name,
+                        disk=computedisk,
+                        wait=self.wait,
+                    )
+
+                    @cleanup_fail.callback
+                    def cleanup_computeimage(*exc_details) -> None:
+                        try:
+                            computeimage.delete()
+                        except BaseException:
+                            logger.exception('Failed to cleanup Azure image')
 
                 metadata = image.build.metadata.copy()
                 metadata.labels[label_ucdo_type] = image_public_info.public_type.name
 
                 manifests = [Upload(
                     metadata=metadata,
-                    provider=cast(Any, conn.connection).host,
+                    # TODO
+                    provider='https://management.azure.com',
                     ref=computeimage.path,
                 )]
 
@@ -185,20 +197,7 @@ class UploadAzureCommand(UploadBaseCommand):
                 logger.info(f'Created image successfully: {computeimage.path}')
 
                 # We are succesful, don't need to clean it up
-                computeimage = None
-
-            finally:
-                if computeimage:
-                    try:
-                        computeimage.delete()
-                    except BaseException:
-                        logger.exception('Failed to cleanup Azure image')
-
-                if computedisk:
-                    try:
-                        computedisk.delete()
-                    except BaseException:
-                        logger.exception('Failed to cleanup Azure disk')
+                cleanup_fail.pop_all()
 
 
 if __name__ == '__main__':
