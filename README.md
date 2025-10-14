@@ -6,10 +6,11 @@ Implementa a classe `INTERNUVEM`, criando um modelo da imagem compatível com a 
 
 ## Como usar
 
-Build testado no Debian 11. Deve funcionar no 12.
-
-```bash
-apt install ca-certificates debsums dosfstools fai-server fai-setup-storage fdisk make python3 python3-libcloud python3-marshmallow python3-pytest python3-yaml qemu-utils udev
+```
+  # git clone https://salsa.debian.org/cloud-team/debian-cloud-images.git
+  # sudo apt install --no-install-recommends ca-certificates debsums dosfstools \
+    fai-server fai-setup-storage fdisk make python3 python3-httpx python3-libcloud \
+    python3-marshmallow python3-pytest python3-yaml qemu-utils udev
 ```
 
 Depois basta:

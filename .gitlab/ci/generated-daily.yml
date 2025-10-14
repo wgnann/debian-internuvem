@@ -351,11 +351,30 @@
       {
         "job": "azure trixie arm64 upload",
         "optional": true
+      },
+      {
+        "job": "azure trixie-backports amd64 build",
+        "optional": false
+      },
+      {
+        "job": "azure trixie-backports amd64 upload",
+        "optional": true
+      },
+      {
+        "job": "azure trixie-backports arm64 build",
+        "optional": false
+      },
+      {
+        "job": "azure trixie-backports arm64 upload",
+        "optional": true
       }
     ],
     "rules": [
       {
         "if": "$PIPELINE_RELEASE_TRIXIE"
+      },
+      {
+        "if": "$PIPELINE_RELEASE_TRIXIE_BACKPORTS"
       }
     ],
     "variables": {
@@ -531,6 +550,76 @@
       "CLOUD_VENDOR": "azure"
     }
   },
+  "azure trixie-backports amd64 build": {
+    "extends": ".build",
+    "rules": [
+      {
+        "if": "$PIPELINE_RELEASE_TRIXIE_BACKPORTS"
+      }
+    ],
+    "variables": {
+      "CLOUD_ARCH": "amd64",
+      "CLOUD_RELEASE": "trixie-backports",
+      "CLOUD_UPLOAD_GROUP": "debian-13-daily",
+      "CLOUD_VENDOR": "azure"
+    }
+  },
+  "azure trixie-backports amd64 upload": {
+    "extends": ".azure upload",
+    "needs": [
+      {
+        "job": "azure trixie-backports amd64 build",
+        "optional": false
+      }
+    ],
+    "resource_group": "azure group-debian-13-daily upload",
+    "rules": [
+      {
+        "if": "$PIPELINE_RELEASE_TRIXIE_BACKPORTS"
+      }
+    ],
+    "variables": {
+      "CLOUD_ARCH": "amd64",
+      "CLOUD_RELEASE": "trixie-backports",
+      "CLOUD_UPLOAD_GROUP": "debian-13-daily",
+      "CLOUD_VENDOR": "azure"
+    }
+  },
+  "azure trixie-backports arm64 build": {
+    "extends": ".build",
+    "rules": [
+      {
+        "if": "$PIPELINE_RELEASE_TRIXIE_BACKPORTS"
+      }
+    ],
+    "variables": {
+      "CLOUD_ARCH": "arm64",
+      "CLOUD_RELEASE": "trixie-backports",
+      "CLOUD_UPLOAD_GROUP": "debian-13-daily",
+      "CLOUD_VENDOR": "azure"
+    }
+  },
+  "azure trixie-backports arm64 upload": {
+    "extends": ".azure upload",
+    "needs": [
+      {
+        "job": "azure trixie-backports arm64 build",
+        "optional": false
+      }
+    ],
+    "resource_group": "azure group-debian-13-daily upload",
+    "rules": [
+      {
+        "if": "$PIPELINE_RELEASE_TRIXIE_BACKPORTS"
+      }
+    ],
+    "variables": {
+      "CLOUD_ARCH": "arm64",
+      "CLOUD_RELEASE": "trixie-backports",
+      "CLOUD_UPLOAD_GROUP": "debian-13-daily",
+      "CLOUD_VENDOR": "azure"
+    }
+  },
   "bookworm upload": {
     "extends": ".upload",
     "needs": [
@@ -584,10 +673,6 @@
       },
       {
         "job": "genericcloud bookworm arm64 build",
-        "optional": false
-      },
-      {
-        "job": "genericcloud bookworm ppc64el build",
         "optional": false
       },
       {
@@ -668,10 +753,6 @@
         "optional": false
       },
       {
-        "job": "genericcloud bookworm-backports ppc64el build",
-        "optional": false
-      },
-      {
         "job": "nocloud bookworm-backports amd64 build",
         "optional": false
       },
@@ -729,10 +810,6 @@
         "optional": false
       },
       {
-        "job": "generic bullseye ppc64el build",
-        "optional": false
-      },
-      {
         "job": "genericcloud bullseye amd64 build",
         "optional": false
       },
@@ -741,19 +818,11 @@
         "optional": false
       },
       {
-        "job": "genericcloud bullseye ppc64el build",
-        "optional": false
-      },
-      {
         "job": "nocloud bullseye amd64 build",
         "optional": false
       },
       {
         "job": "nocloud bullseye arm64 build",
-        "optional": false
-      },
-      {
-        "job": "nocloud bullseye ppc64el build",
         "optional": false
       }
     ],
@@ -810,10 +879,6 @@
         "optional": false
       },
       {
-        "job": "generic bullseye-backports ppc64el build",
-        "optional": false
-      },
-      {
         "job": "genericcloud bullseye-backports amd64 build",
         "optional": false
       },
@@ -822,19 +887,11 @@
         "optional": false
       },
       {
-        "job": "genericcloud bullseye-backports ppc64el build",
-        "optional": false
-      },
-      {
         "job": "nocloud bullseye-backports amd64 build",
         "optional": false
       },
       {
         "job": "nocloud bullseye-backports arm64 build",
-        "optional": false
-      },
-      {
-        "job": "nocloud bullseye-backports ppc64el build",
         "optional": false
       }
     ],
@@ -1201,6 +1258,22 @@
       {
         "job": "ec2 trixie arm64 upload",
         "optional": true
+      },
+      {
+        "job": "ec2 trixie-backports amd64 build",
+        "optional": false
+      },
+      {
+        "job": "ec2 trixie-backports amd64 upload",
+        "optional": true
+      },
+      {
+        "job": "ec2 trixie-backports arm64 build",
+        "optional": false
+      },
+      {
+        "job": "ec2 trixie-backports arm64 upload",
+        "optional": true
       }
     ],
     "rules": [
@@ -1221,6 +1294,9 @@
       },
       {
         "if": "$PIPELINE_RELEASE_TRIXIE"
+      },
+      {
+        "if": "$PIPELINE_RELEASE_TRIXIE_BACKPORTS"
       }
     ],
     "variables": {}
@@ -1353,6 +1429,70 @@
       "CLOUD_VENDOR": "ec2"
     }
   },
+  "ec2 trixie-backports amd64 build": {
+    "extends": ".build",
+    "rules": [
+      {
+        "if": "$PIPELINE_RELEASE_TRIXIE_BACKPORTS"
+      }
+    ],
+    "variables": {
+      "CLOUD_ARCH": "amd64",
+      "CLOUD_RELEASE": "trixie-backports",
+      "CLOUD_VENDOR": "ec2"
+    }
+  },
+  "ec2 trixie-backports amd64 upload": {
+    "extends": ".ec2 upload",
+    "needs": [
+      {
+        "job": "ec2 trixie-backports amd64 build",
+        "optional": false
+      }
+    ],
+    "rules": [
+      {
+        "if": "$PIPELINE_RELEASE_TRIXIE_BACKPORTS"
+      }
+    ],
+    "variables": {
+      "CLOUD_ARCH": "amd64",
+      "CLOUD_RELEASE": "trixie-backports",
+      "CLOUD_VENDOR": "ec2"
+    }
+  },
+  "ec2 trixie-backports arm64 build": {
+    "extends": ".build",
+    "rules": [
+      {
+        "if": "$PIPELINE_RELEASE_TRIXIE_BACKPORTS"
+      }
+    ],
+    "variables": {
+      "CLOUD_ARCH": "arm64",
+      "CLOUD_RELEASE": "trixie-backports",
+      "CLOUD_VENDOR": "ec2"
+    }
+  },
+  "ec2 trixie-backports arm64 upload": {
+    "extends": ".ec2 upload",
+    "needs": [
+      {
+        "job": "ec2 trixie-backports arm64 build",
+        "optional": false
+      }
+    ],
+    "rules": [
+      {
+        "if": "$PIPELINE_RELEASE_TRIXIE_BACKPORTS"
+      }
+    ],
+    "variables": {
+      "CLOUD_ARCH": "arm64",
+      "CLOUD_RELEASE": "trixie-backports",
+      "CLOUD_VENDOR": "ec2"
+    }
+  },
   "generic bookworm amd64 build": {
     "extends": ".build",
     "rules": [
@@ -1457,19 +1597,6 @@
       "CLOUD_VENDOR": "generic"
     }
   },
-  "generic bullseye ppc64el build": {
-    "extends": ".build",
-    "rules": [
-      {
-        "if": "$PIPELINE_RELEASE_BULLSEYE"
-      }
-    ],
-    "variables": {
-      "CLOUD_ARCH": "ppc64el",
-      "CLOUD_RELEASE": "bullseye",
-      "CLOUD_VENDOR": "generic"
-    }
-  },
   "generic bullseye-backports amd64 build": {
     "extends": ".build",
     "rules": [
@@ -1492,19 +1619,6 @@
     ],
     "variables": {
       "CLOUD_ARCH": "arm64",
-      "CLOUD_RELEASE": "bullseye-backports",
-      "CLOUD_VENDOR": "generic"
-    }
-  },
-  "generic bullseye-backports ppc64el build": {
-    "extends": ".build",
-    "rules": [
-      {
-        "if": "$PIPELINE_RELEASE_BULLSEYE_BACKPORTS"
-      }
-    ],
-    "variables": {
-      "CLOUD_ARCH": "ppc64el",
       "CLOUD_RELEASE": "bullseye-backports",
       "CLOUD_VENDOR": "generic"
     }
@@ -1600,6 +1714,58 @@
       "CLOUD_VENDOR": "generic"
     }
   },
+  "generic trixie riscv64 build": {
+    "extends": ".build",
+    "rules": [
+      {
+        "if": "$PIPELINE_RELEASE_TRIXIE"
+      }
+    ],
+    "variables": {
+      "CLOUD_ARCH": "riscv64",
+      "CLOUD_RELEASE": "trixie",
+      "CLOUD_VENDOR": "generic"
+    }
+  },
+  "generic trixie-backports amd64 build": {
+    "extends": ".build",
+    "rules": [
+      {
+        "if": "$PIPELINE_RELEASE_TRIXIE_BACKPORTS"
+      }
+    ],
+    "variables": {
+      "CLOUD_ARCH": "amd64",
+      "CLOUD_RELEASE": "trixie-backports",
+      "CLOUD_VENDOR": "generic"
+    }
+  },
+  "generic trixie-backports arm64 build": {
+    "extends": ".build",
+    "rules": [
+      {
+        "if": "$PIPELINE_RELEASE_TRIXIE_BACKPORTS"
+      }
+    ],
+    "variables": {
+      "CLOUD_ARCH": "arm64",
+      "CLOUD_RELEASE": "trixie-backports",
+      "CLOUD_VENDOR": "generic"
+    }
+  },
+  "generic trixie-backports ppc64el build": {
+    "extends": ".build",
+    "rules": [
+      {
+        "if": "$PIPELINE_RELEASE_TRIXIE_BACKPORTS"
+      }
+    ],
+    "variables": {
+      "CLOUD_ARCH": "ppc64el",
+      "CLOUD_RELEASE": "trixie-backports",
+      "CLOUD_VENDOR": "generic"
+    }
+  },
   "genericcloud bookworm amd64 build": {
     "extends": ".build",
     "rules": [
@@ -1622,19 +1788,6 @@
     ],
     "variables": {
       "CLOUD_ARCH": "arm64",
-      "CLOUD_RELEASE": "bookworm",
-      "CLOUD_VENDOR": "genericcloud"
-    }
-  },
-  "genericcloud bookworm ppc64el build": {
-    "extends": ".build",
-    "rules": [
-      {
-        "if": "$PIPELINE_RELEASE_BOOKWORM"
-      }
-    ],
-    "variables": {
-      "CLOUD_ARCH": "ppc64el",
       "CLOUD_RELEASE": "bookworm",
       "CLOUD_VENDOR": "genericcloud"
     }
@@ -1665,19 +1818,6 @@
       "CLOUD_VENDOR": "genericcloud"
     }
   },
-  "genericcloud bookworm-backports ppc64el build": {
-    "extends": ".build",
-    "rules": [
-      {
-        "if": "$PIPELINE_RELEASE_BOOKWORM_BACKPORTS"
-      }
-    ],
-    "variables": {
-      "CLOUD_ARCH": "ppc64el",
-      "CLOUD_RELEASE": "bookworm-backports",
-      "CLOUD_VENDOR": "genericcloud"
-    }
-  },
   "genericcloud bullseye amd64 build": {
     "extends": ".build",
     "rules": [
@@ -1700,19 +1840,6 @@
     ],
     "variables": {
       "CLOUD_ARCH": "arm64",
-      "CLOUD_RELEASE": "bullseye",
-      "CLOUD_VENDOR": "genericcloud"
-    }
-  },
-  "genericcloud bullseye ppc64el build": {
-    "extends": ".build",
-    "rules": [
-      {
-        "if": "$PIPELINE_RELEASE_BULLSEYE"
-      }
-    ],
-    "variables": {
-      "CLOUD_ARCH": "ppc64el",
       "CLOUD_RELEASE": "bullseye",
       "CLOUD_VENDOR": "genericcloud"
     }
@@ -1743,19 +1870,6 @@
       "CLOUD_VENDOR": "genericcloud"
     }
   },
-  "genericcloud bullseye-backports ppc64el build": {
-    "extends": ".build",
-    "rules": [
-      {
-        "if": "$PIPELINE_RELEASE_BULLSEYE_BACKPORTS"
-      }
-    ],
-    "variables": {
-      "CLOUD_ARCH": "ppc64el",
-      "CLOUD_RELEASE": "bullseye-backports",
-      "CLOUD_VENDOR": "genericcloud"
-    }
-  },
   "genericcloud sid amd64 build": {
     "extends": ".build",
     "rules": [
@@ -1778,32 +1892,6 @@
     ],
     "variables": {
       "CLOUD_ARCH": "arm64",
-      "CLOUD_RELEASE": "sid",
-      "CLOUD_VENDOR": "genericcloud"
-    }
-  },
-  "genericcloud sid ppc64el build": {
-    "extends": ".build",
-    "rules": [
-      {
-        "if": "$PIPELINE_RELEASE_SID"
-      }
-    ],
-    "variables": {
-      "CLOUD_ARCH": "ppc64el",
-      "CLOUD_RELEASE": "sid",
-      "CLOUD_VENDOR": "genericcloud"
-    }
-  },
-  "genericcloud sid riscv64 build": {
-    "extends": ".build",
-    "rules": [
-      {
-        "if": "$PIPELINE_RELEASE_SID"
-      }
-    ],
-    "variables": {
-      "CLOUD_ARCH": "riscv64",
       "CLOUD_RELEASE": "sid",
       "CLOUD_VENDOR": "genericcloud"
     }
@@ -1834,16 +1922,29 @@
       "CLOUD_VENDOR": "genericcloud"
     }
   },
-  "genericcloud trixie ppc64el build": {
+  "genericcloud trixie-backports amd64 build": {
     "extends": ".build",
     "rules": [
       {
-        "if": "$PIPELINE_RELEASE_TRIXIE"
+        "if": "$PIPELINE_RELEASE_TRIXIE_BACKPORTS"
       }
     ],
     "variables": {
-      "CLOUD_ARCH": "ppc64el",
-      "CLOUD_RELEASE": "trixie",
+      "CLOUD_ARCH": "amd64",
+      "CLOUD_RELEASE": "trixie-backports",
+      "CLOUD_VENDOR": "genericcloud"
+    }
+  },
+  "genericcloud trixie-backports arm64 build": {
+    "extends": ".build",
+    "rules": [
+      {
+        "if": "$PIPELINE_RELEASE_TRIXIE_BACKPORTS"
+      }
+    ],
+    "variables": {
+      "CLOUD_ARCH": "arm64",
+      "CLOUD_RELEASE": "trixie-backports",
       "CLOUD_VENDOR": "genericcloud"
     }
   },
@@ -1951,19 +2052,6 @@
       "CLOUD_VENDOR": "nocloud"
     }
   },
-  "nocloud bullseye ppc64el build": {
-    "extends": ".build",
-    "rules": [
-      {
-        "if": "$PIPELINE_RELEASE_BULLSEYE"
-      }
-    ],
-    "variables": {
-      "CLOUD_ARCH": "ppc64el",
-      "CLOUD_RELEASE": "bullseye",
-      "CLOUD_VENDOR": "nocloud"
-    }
-  },
   "nocloud bullseye-backports amd64 build": {
     "extends": ".build",
     "rules": [
@@ -1986,19 +2074,6 @@
     ],
     "variables": {
       "CLOUD_ARCH": "arm64",
-      "CLOUD_RELEASE": "bullseye-backports",
-      "CLOUD_VENDOR": "nocloud"
-    }
-  },
-  "nocloud bullseye-backports ppc64el build": {
-    "extends": ".build",
-    "rules": [
-      {
-        "if": "$PIPELINE_RELEASE_BULLSEYE_BACKPORTS"
-      }
-    ],
-    "variables": {
-      "CLOUD_ARCH": "ppc64el",
       "CLOUD_RELEASE": "bullseye-backports",
       "CLOUD_VENDOR": "nocloud"
     }
@@ -2094,6 +2169,58 @@
       "CLOUD_VENDOR": "nocloud"
     }
   },
+  "nocloud trixie riscv64 build": {
+    "extends": ".build",
+    "rules": [
+      {
+        "if": "$PIPELINE_RELEASE_TRIXIE"
+      }
+    ],
+    "variables": {
+      "CLOUD_ARCH": "riscv64",
+      "CLOUD_RELEASE": "trixie",
+      "CLOUD_VENDOR": "nocloud"
+    }
+  },
+  "nocloud trixie-backports amd64 build": {
+    "extends": ".build",
+    "rules": [
+      {
+        "if": "$PIPELINE_RELEASE_TRIXIE_BACKPORTS"
+      }
+    ],
+    "variables": {
+      "CLOUD_ARCH": "amd64",
+      "CLOUD_RELEASE": "trixie-backports",
+      "CLOUD_VENDOR": "nocloud"
+    }
+  },
+  "nocloud trixie-backports arm64 build": {
+    "extends": ".build",
+    "rules": [
+      {
+        "if": "$PIPELINE_RELEASE_TRIXIE_BACKPORTS"
+      }
+    ],
+    "variables": {
+      "CLOUD_ARCH": "arm64",
+      "CLOUD_RELEASE": "trixie-backports",
+      "CLOUD_VENDOR": "nocloud"
+    }
+  },
+  "nocloud trixie-backports ppc64el build": {
+    "extends": ".build",
+    "rules": [
+      {
+        "if": "$PIPELINE_RELEASE_TRIXIE_BACKPORTS"
+      }
+    ],
+    "variables": {
+      "CLOUD_ARCH": "ppc64el",
+      "CLOUD_RELEASE": "trixie-backports",
+      "CLOUD_VENDOR": "nocloud"
+    }
+  },
   "sid upload": {
     "extends": ".upload",
     "needs": [
@@ -2151,14 +2278,6 @@
       },
       {
         "job": "genericcloud sid arm64 build",
-        "optional": false
-      },
-      {
-        "job": "genericcloud sid ppc64el build",
-        "optional": false
-      },
-      {
-        "job": "genericcloud sid riscv64 build",
         "optional": false
       },
       {
@@ -2235,15 +2354,15 @@
         "optional": false
       },
       {
+        "job": "generic trixie riscv64 build",
+        "optional": false
+      },
+      {
         "job": "genericcloud trixie amd64 build",
         "optional": false
       },
       {
         "job": "genericcloud trixie arm64 build",
-        "optional": false
-      },
-      {
-        "job": "genericcloud trixie ppc64el build",
         "optional": false
       },
       {
@@ -2257,6 +2376,10 @@
       {
         "job": "nocloud trixie ppc64el build",
         "optional": false
+      },
+      {
+        "job": "nocloud trixie riscv64 build",
+        "optional": false
       }
     ],
     "rules": [
@@ -2268,12 +2391,90 @@
       "CLOUD_RELEASE": "trixie"
     }
   },
+  "trixie-backports upload": {
+    "extends": ".upload",
+    "needs": [
+      {
+        "job": "azure trixie-backports amd64 build",
+        "optional": false
+      },
+      {
+        "job": "azure trixie-backports amd64 upload",
+        "optional": false
+      },
+      {
+        "job": "azure trixie-backports arm64 build",
+        "optional": false
+      },
+      {
+        "job": "azure trixie-backports arm64 upload",
+        "optional": false
+      },
+      {
+        "job": "ec2 trixie-backports amd64 build",
+        "optional": false
+      },
+      {
+        "job": "ec2 trixie-backports amd64 upload",
+        "optional": false
+      },
+      {
+        "job": "ec2 trixie-backports arm64 build",
+        "optional": false
+      },
+      {
+        "job": "ec2 trixie-backports arm64 upload",
+        "optional": false
+      },
+      {
+        "job": "generic trixie-backports amd64 build",
+        "optional": false
+      },
+      {
+        "job": "generic trixie-backports arm64 build",
+        "optional": false
+      },
+      {
+        "job": "generic trixie-backports ppc64el build",
+        "optional": false
+      },
+      {
+        "job": "genericcloud trixie-backports amd64 build",
+        "optional": false
+      },
+      {
+        "job": "genericcloud trixie-backports arm64 build",
+        "optional": false
+      },
+      {
+        "job": "nocloud trixie-backports amd64 build",
+        "optional": false
+      },
+      {
+        "job": "nocloud trixie-backports arm64 build",
+        "optional": false
+      },
+      {
+        "job": "nocloud trixie-backports ppc64el build",
+        "optional": false
+      }
+    ],
+    "rules": [
+      {
+        "if": "$PIPELINE_RELEASE_TRIXIE_BACKPORTS"
+      }
+    ],
+    "variables": {
+      "CLOUD_RELEASE": "trixie-backports"
+    }
+  },
   "variables": {
     "PIPELINE_RELEASE_BOOKWORM": "1",
     "PIPELINE_RELEASE_BOOKWORM_BACKPORTS": "1",
     "PIPELINE_RELEASE_BULLSEYE": "1",
     "PIPELINE_RELEASE_BULLSEYE_BACKPORTS": "1",
     "PIPELINE_RELEASE_SID": "1",
-    "PIPELINE_RELEASE_TRIXIE": "1"
+    "PIPELINE_RELEASE_TRIXIE": "1",
+    "PIPELINE_RELEASE_TRIXIE_BACKPORTS": "1"
   }
 }

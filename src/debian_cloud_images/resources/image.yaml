@@ -27,14 +27,14 @@ releases:
   baseid: '11'
   faiClasses: [BULLSEYE, LINUX_VERSION_BASE, EXTRAS]
   matches:
-  - matchArches: [amd64, arm64, ppc64el]
+  - matchArches: [amd64, arm64]
 - name: bullseye-backports
   basename: bullseye-backports
   id: 11-backports
   baseid: '11'
   faiClasses: [BULLSEYE, LINUX_VERSION_BACKPORTS, EXTRAS]
   matches:
-  - matchArches: [amd64, arm64, ppc64el]
+  - matchArches: [amd64, arm64]
 - name: bookworm
   basename: bookworm
   id: '12'
@@ -54,6 +54,13 @@ releases:
   id: '13'
   baseid: '13'
   faiClasses: [TRIXIE, LINUX_VERSION_BASE, EXTRAS]
+  matches:
+  - matchArches: [amd64, arm64, ppc64el, riscv64]
+- name: trixie-backports
+  basename: trixie-backports
+  id: 13-backports
+  baseid: '13'
+  faiClasses: [TRIXIE, LINUX_VERSION_BACKPORTS, EXTRAS]
   matches:
   - matchArches: [amd64, arm64, ppc64el]
 - name: sid
@@ -90,6 +97,8 @@ vendors:
 - name: genericcloud
   faiClasses: [SYSTEM_BOOT, CLOUD, GENERIC, LINUX_VARIANT_CLOUD, TIME_SYSTEMD]
   size: 3
+  matches:
+    - matchArches: [amd64, arm64]
 - name: internuvem
   faiClasses: [SYSTEM_BOOT, CLOUD, GENERIC, INTERNUVEM, LINUX_VARIANT_CLOUD, TIME_SYSTEMD]
   size: 3
