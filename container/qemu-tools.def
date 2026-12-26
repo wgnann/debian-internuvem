@@ -8,7 +8,9 @@ From: debian:trixie
         qemu-utils \
         e2fsprogs \
         fdisk \
-        genisoimage
+        genisoimage \
+        cpio \
+        zstd
     rm -rf /var/lib/apt/lists/*
 
 %labels

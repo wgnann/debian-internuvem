@@ -41,8 +41,10 @@ O script:
    o cloud-init aplica as customizações, limpa o estado e desliga a VM;
 5. converte o resultado para VHD dinâmico:
    `build/image_trixie_internuvem_amd64.vhd`;
-6. verifica a imagem (inspeção offline com debugfs + boot de prova do
-   console serial) e grava `build/verify-*.txt` e `build/boot*.log`.
+6. verifica a imagem (inspeção offline com debugfs — customizações +
+   prontidão XenServer — + boot de prova do console serial) e grava
+   `build/verify-*.txt` e `build/boot*.log`; detalhes das checagens e
+   procedimentos manuais em [docs/verificacao.md](docs/verificacao.md).
 
 Opções: `--dist`, `--arch`, `--workdir`, `--no-boot-test`, `--keep-work`.
 
@@ -68,13 +70,25 @@ Testado com o Debian 13 (trixie).
 
 ## Subindo na interNuvem
 
-Hospede o `.vhd` em algum local acessível e cadastre a imagem por URL.
+Hospede o `.vhd` num servidor HTTP (o CloudStack 4.11 só aceita a URL do
+template nas portas **80/8080/443**) e cadastre por `registerTemplate`. O guia
+completo — URL de registro, mecanismo de senha, chave SSH e flags validadas —
+está em [docs/registro.md](docs/registro.md).
+
 No template (modelo) da VM:
 
 * ostype: `Other Linux amd64`;
-* marcar: `isextractable`, `passwordEnabled`, `requireHvm`;
+* marcar: `isextractable`, `passwordEnabled`, `sshkeyEnabled`, `requireHvm`;
 * **não** marcar `dynamicallyScalable` (a interNuvem ainda não tem esse
   recurso);
 * disk offering ≥ 3 GiB (tamanho virtual da imagem); o
   `cloud-initramfs-growroot` expande o filesystem para o disco inteiro no
   primeiro boot.
+
+Acesso já validado em produção:
+
+* **senha** — com `passwordEnabled`, o cloud-init busca a senha da Virtual
+  Router no boot e aplica no usuário `debian` (a senha é gerenciada no portal
+  interNuvem; não é gerada dentro do guest);
+* **chave SSH** — cadastre com `registerSSHKeyPair`; o validador do 4.11 só
+  aceita **RSA** (ed25519 é rejeitado com "Public key is invalid").

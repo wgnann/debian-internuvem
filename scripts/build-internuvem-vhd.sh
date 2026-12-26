@@ -11,8 +11,10 @@
 #   5. boots the image in qemu: cloud-init applies the customizations, cleans
 #      its state and powers the VM off by itself,
 #   6. converts the result to a dynamic VHD for CloudStack,
-#   7. verifies the result offline (debugfs) and boots it once more to prove
-#      the serial console end-to-end (skip with --no-boot-test).
+#   7. verifies the result offline (debugfs: customizations + XenServer
+#      readiness) and boots it once more to prove the serial console
+#      end-to-end (skip with --no-boot-test).
+#      Verification details: docs/verificacao.md
 #
 # Customizations applied (sources in seed/):
 #   * /etc/cloud/ds-identify.cfg         -> "datasource: CloudStack"
@@ -98,9 +100,9 @@ DEB_SHA="$(sha256sum "$DEB" | cut -d' ' -f1)"
 echo "==> using $DEB (sha256 $DEB_SHA)"
 
 # --- 2. Apptainer SIF (one-time) --------------------------------------------------
-if [ ! -f "$SIF" ]; then
-    echo "==> building Apptainer SIF from container/qemu-tools.def (one-time, ~2 min) ..."
-    apptainer build "$SIF" container/qemu-tools.def
+if [ ! -f "$SIF" ] || [ container/qemu-tools.def -nt "$SIF" ]; then
+    echo "==> building Apptainer SIF from container/qemu-tools.def (~2 min) ..."
+    apptainer build --force "$SIF" container/qemu-tools.def
 fi
 
 # --- 3. download the official genericcloud image ----------------------------------
@@ -285,6 +287,63 @@ echo "    root partition start sector: $START"
         if [ -z "$sem" ]; then echo "  OK:   cloud-init state cleaned"
         else echo "  WARN: /var/lib/cloud/sem not empty after clean"; fi
 
+        echo
+        echo "-- XenServer readiness --"
+        INITRD="$(debugfs -R 'ls /boot' "$P1" 2>/dev/null | tr -s ' ' '\n' | grep -E '^initrd' | head -1)"
+        KVER="${INITRD#initrd.img-}"
+        if [ -z "$INITRD" ] || [ "$KVER" = "$INITRD" ]; then
+            echo "  FAIL: could not find the initrd / kernel version in /boot"
+            fail=1
+        else
+            echo "  kernel: $KVER"
+            cfg="$(debugfs -R "cat /boot/config-$KVER" "$P1" 2>/dev/null)"
+            check_has "config: CONFIG_XEN=y"               "$cfg" "CONFIG_XEN=y"
+            check_has "config: CONFIG_XEN_PVHVM_GUEST=y"   "$cfg" "CONFIG_XEN_PVHVM_GUEST=y"
+            check_has "config: CONFIG_XEN_BALLOON=y"       "$cfg" "CONFIG_XEN_BALLOON=y"
+            check_has "config: CONFIG_XEN_BLKDEV_FRONTEND" "$cfg" "CONFIG_XEN_BLKDEV_FRONTEND="
+            check_has "config: CONFIG_XEN_NETDEV_FRONTEND" "$cfg" "CONFIG_XEN_NETDEV_FRONTEND="
+
+            modblk="$(debugfs -R "ls /lib/modules/$KVER/kernel/drivers/block" "$P1" 2>/dev/null | tr -s ' ' '\n')"
+            modnet="$(debugfs -R "ls /lib/modules/$KVER/kernel/drivers/net" "$P1" 2>/dev/null | tr -s ' ' '\n')"
+            modxen="$(debugfs -R "ls /lib/modules/$KVER/kernel/drivers/xen" "$P1" 2>/dev/null | tr -s ' ' '\n')"
+            check_has "module: xen-blkfront (PV disk)"   "$modblk" "xen-blkfront"
+            check_has "module: xen-netfront (PV net)"   "$modnet" "xen-netfront"
+            check_has "module: xenfs (XenStore access)" "$modxen" "xenfs"
+            check_has "module: xen-privcmd"             "$modxen" "xen-privcmd"
+
+            # Informational: the Debian "cloud" kernel is trimmed (no e1000/
+            # rtl8139); on XenServer the PV frontends above are used anyway.
+            nic="$(debugfs -R "ls /lib/modules/$KVER/kernel/drivers/net/ethernet/intel" "$P1" 2>/dev/null | tr -s ' ' '\n' | grep -c '^e1000' || true)"
+            echo "  INFO:   e1000* dirs under drivers/net/ethernet/intel: $nic (0 = expected on cloud kernels; XenServer uses the PV frontends; in qemu tests use virtio-net)"
+
+            # initramfs contents (needs cpio + a decompressor inside the SIF)
+            if command -v cpio >/dev/null 2>&1; then
+                debugfs -R "cat /boot/$INITRD" "$P1" > "$TMP/initrd.bin"
+                ilist="$TMP/initrd-list.txt"
+                : > "$ilist"
+                for dec in zstdcat zcat xzcat; do
+                    command -v "$dec" >/dev/null 2>&1 || continue
+                    "$dec" "$TMP/initrd.bin" 2>/dev/null | cpio -t > "$ilist" 2>/dev/null
+                    [ -s "$ilist" ] && break
+                done
+                if [ -s "$ilist" ]; then
+                    for m in xen-blkfront xen-netfront ahci ata_piix virtio_blk; do
+                        if grep -qm1 -- "$m" "$ilist"; then
+                            echo "  OK:   initramfs: $m"
+                        else
+                            echo "  FAIL: initramfs: $m missing"
+                            fail=1
+                        fi
+                    done
+                else
+                    echo "  WARN: could not list the initramfs (compression not recognized?)"
+                fi
+                rm -f "$TMP/initrd.bin" "$ilist"
+            else
+                echo "  WARN: cpio not available inside the SIF -- initramfs not checked (rebuild the SIF on the host: rm build/qemu-tools.sif and re-run)"
+            fi
+        fi
+
         rm -f "$P1"
     fi
 } > "$VERIFY" 2>&1
@@ -353,6 +412,13 @@ if [ "$rc" -ne 0 ] || [ ! -f "$VHD" ]; then
     echo "error: build failed (pipeline rc=$rc)" >&2
     exit 1
 fi
+# VHD sanity: the fixed-size footer at the end of the file must start with "conectix"
+footer="$(tail -c 512 "$VHD" | head -c 8)"
+if [ "$footer" != "conectix" ]; then
+    echo "error: $VHD is not a VHD (footer '$footer' != 'conectix')" >&2
+    exit 1
+fi
+echo "==> VHD footer 'conectix': OK"
 echo "==> Done."
 ls -lh "$VHD"
 sha256sum "$VHD"
