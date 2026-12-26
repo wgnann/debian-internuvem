@@ -9,7 +9,7 @@
 #   XE_GUEST_UTILITIES_VERSION  release version to fetch (default: 8.4.0)
 #   XE_GUEST_UTILITIES_SHA256   expected sha256; verified automatically for
 #                               the default version, otherwise only if set.
-set -euE
+set -euE -o pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 LOCALDEBS="$REPO_ROOT/localdebs"

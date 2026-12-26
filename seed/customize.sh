@@ -4,7 +4,7 @@
 #
 # The build script (scripts/build-internuvem-vhd.sh) replaces __DEB_SHA256__
 # with the sha256 of the pinned xe-guest-utilities .deb it embeds in the seed.
-set -ex
+set -euo pipefail -x
 exec > /var/tmp/internuvem-customize.log 2>&1
 echo "=== interNuvem customization start $(date -Is) ==="
 
